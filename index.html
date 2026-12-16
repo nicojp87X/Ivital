@@ -592,14 +592,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarCatalogo({targ
     if(p<=0)return;
     c.fillStyle=CREMA;
 
-    // 1. Sol y texto se apartan
-    var f=eOut(seg(p,0,.22));
-    if(f<1){
-      c.save();c.globalAlpha=1-f;
-      c.setTransform(g.dpr*k,0,0,g.dpr*k,g.dpr*g.ox,g.dpr*(g.oy-f*40));c.fill(P.rays);
-      c.setTransform(g.dpr*k,0,0,g.dpr*k,g.dpr*(g.ox+f*60),g.dpr*g.oy);c.fill(P.text);
-      c.restore();
-    }
+    // 1. Sol y texto quietos: la ola les pasa por encima
+    c.setTransform(g.dpr*k,0,0,g.dpr*k,g.dpr*g.ox,g.dpr*g.oy);c.fill(P.rays);c.fill(P.text);
 
     // 2. La ola: se mueve desde el primer instante y crece hasta cubrirlo todo
     var grow=eIO(seg(p,.18,.74));
