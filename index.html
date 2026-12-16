@@ -551,15 +551,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarCatalogo({targ
 </script>
 
 <script>
-/* Intro Ivital: al deslizar, la ola del logotipo empieza a moverse, crece hasta cubrir
-   la pantalla y se retira descubriendo la web. Subir arriba del todo la devuelve al logo. */
+/* Intro Ivital: al deslizar, el logotipo se acerca y una marea crema sube de abajo arriba
+   hasta cubrirlo todo; luego se retira descubriendo la web. Subir arriba del todo la devuelve al logo. */
 (function(){
   var root=document.documentElement, intro=document.getElementById('ivIntro');
   if(!intro)return;
   if(!root.classList.contains('intro-active')){intro.remove();return;}
   window.__ivIntroRunning=true;
 
-  var OUT_MS=3000, IN_MS=1600, HINT_AFTER=2200, TOP_QUIET_MS=350, CREMA='#f6f2e9';
+  var OUT_MS=2600, IN_MS=1600, HINT_AFTER=2200, TOP_QUIET_MS=350, CREMA='#f6f2e9';
   var logo=document.getElementById('ivIntroLogo'), bg=document.getElementById('ivIntroBg'), hint=document.getElementById('ivIntroHint');
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var clamp=function(v,a,b){return Math.min(Math.max(v,a),b)}, seg=function(p,a,b){return clamp((p-a)/(b-a),0,1)};
@@ -567,20 +567,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarCatalogo({targ
   var P={wave:new Path2D(document.getElementById('ivWave').getAttribute('d')),
          rays:new Path2D(document.getElementById('ivRays').getAttribute('d')),
          text:new Path2D(document.getElementById('ivText').getAttribute('d'))};
-  var WAVE={cx:120,cy:111,w:240,h:102};           // caja de la ola en unidades del viewBox
+  var LOGO={cx:210.5,cy:81};                       // centro del logotipo en el viewBox
   var canvas=null, g=null, p=0, dir=0, last=0, raf=null, topSince=0, t0=0;
 
   function setup(){
     if(!canvas){canvas=document.createElement('canvas');canvas.id='ivIntroCanvas';intro.appendChild(canvas);}
     var W=innerWidth, H=innerHeight, dpr=Math.min(devicePixelRatio||1,2);
     canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
-    if(!g||!g.off)var off=document.createElement('canvas');else off=g.off;
-    off.width=W*dpr;off.height=H*dpr;
     var r=logo.getBoundingClientRect(), vb=logo.viewBox.baseVal, k=r.width/vb.width;
-    g={ctx:canvas.getContext('2d'),off:off,octx:off.getContext('2d'),dpr:dpr,W:W,H:H,k:k,
-       ox:r.left-vb.x*k, oy:r.top-vb.y*k,            // origen del viewBox en pantalla
-       col:W<768?2:3,
-       sEnd:Math.max(1.7*W/(WAVE.w*k),1.9*H/(WAVE.h*k))};
+    g={ctx:canvas.getContext('2d'),dpr:dpr,W:W,H:H,k:k,
+       ox:r.left-vb.x*k, oy:r.top-vb.y*k};            // ox,oy: origen del viewBox en pantalla
   }
 
   function draw(now){
@@ -592,30 +588,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarCatalogo({targ
     if(p<=0)return;
     c.fillStyle=CREMA;
 
-    // 1. Sol y texto quietos: la ola les pasa por encima
-    c.setTransform(g.dpr*k,0,0,g.dpr*k,g.dpr*g.ox,g.dpr*g.oy);c.fill(P.rays);c.fill(P.text);
-
-    // 2. La ola: se mueve desde el primer instante y crece hasta cubrirlo todo
-    var grow=eIO(seg(p,.18,.74));
-    var s=1+(g.sEnd-1)*grow;
-    var sx0=g.ox+WAVE.cx*k, sy0=g.oy+WAVE.cy*k;           // centro de la ola en reposo
-    var cx=sx0+(W*.5-sx0)*grow, cy=sy0+(H*.62-sy0)*grow;  // y viaja hacia el centro
-    var sc=k*s, amp=(4*k+H*.025*grow)*clamp(p/.1,0,1);       // amplitud en px de pantalla
-    var o=g.octx;o.setTransform(g.dpr,0,0,g.dpr,0,0);o.clearRect(0,0,W,H);
-    o.setTransform(g.dpr*sc,0,0,g.dpr*sc,g.dpr*(cx-WAVE.cx*sc),g.dpr*(cy-WAVE.cy*sc));
-    o.fillStyle=CREMA;o.fill(P.wave);
-    // se copia en columnas finas desplazadas en vertical: la ola ondula sin escalones
-    c.setTransform(1,0,0,1,0,0);
-    var cw=g.col*g.dpr, D=g.dpr;
-    for(var x=0;x<g.off.width;x+=cw){
-      var vx=(x/D-cx)/sc+WAVE.cx;
-      var off=amp*(Math.sin(vx*.055-t*3.2)+.5*Math.sin(vx*.11+t*2.1));
-      c.drawImage(g.off,x,0,cw,g.off.height,x,off*D,cw,g.off.height);
-    }
+    // 1. El logotipo entero se acerca (zoom in), sin deformarse
+    var z=1+2.2*Math.pow(seg(p,0,.8),1.6);
+    var lcx=g.ox+LOGO.cx*k, lcy=g.oy+LOGO.cy*k, zk=k*z;
+    c.setTransform(g.dpr*zk,0,0,g.dpr*zk,g.dpr*(lcx-LOGO.cx*zk),g.dpr*(lcy-LOGO.cy*zk));
+    c.fill(P.rays);c.fill(P.wave);c.fill(P.text);
     c.setTransform(g.dpr,0,0,g.dpr,0,0);
 
-    // 3. El mar sube detrás de la ola y cubre lo que queda
-    var fl=eIO(seg(p,.42,.8));
+    // 2. Una marea crema sube de abajo arriba y lo cubre todo
+    var fl=eIO(seg(p,.2,.8));
     if(fl>0){
       var top=H+60-(H+200)*fl, A=18+22*fl;
       c.beginPath();c.moveTo(0,H);
@@ -623,7 +604,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarCatalogo({targ
       c.lineTo(W,H);c.closePath();c.fill();
     }
 
-    // 4. Cubierta la pantalla, el fondo azul ya no hace falta y el agua se retira
+    // 3. Cubierta la pantalla, el fondo azul ya no hace falta y el agua se retira
     bg.style.opacity=(1-seg(p,.7,.8)).toFixed(3);
     canvas.style.opacity=(1-eOut(seg(p,.8,1))).toFixed(3);
   }
